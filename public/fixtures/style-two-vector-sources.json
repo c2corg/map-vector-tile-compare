@@ -1,0 +1,63 @@
+{
+  "version": 8,
+  "name": "two vector sources",
+  "sources": {
+    "openmaptiles": {
+      "type": "vector",
+      "url": "pmtiles://REPLACE_ME"
+    },
+    "extra": {
+      "type": "vector",
+      "url": "./tilejson.json"
+    }
+  },
+  "layers": [
+    {
+      "id": "bg",
+      "type": "background",
+      "paint": {
+        "background-color": "#eef"
+      }
+    },
+    {
+      "id": "landcover",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landcover",
+      "paint": {
+        "fill-color": "#9c6",
+        "fill-opacity": 0.5
+      }
+    },
+    {
+      "id": "roads",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "paint": {
+        "line-color": "#c33",
+        "line-width": 2
+      }
+    },
+    {
+      "id": "poi",
+      "type": "circle",
+      "source": "openmaptiles",
+      "source-layer": "poi",
+      "paint": {
+        "circle-color": "#036",
+        "circle-radius": 4
+      }
+    },
+    {
+      "id": "extra-mountain",
+      "type": "circle",
+      "source": "extra",
+      "source-layer": "mountain",
+      "paint": {
+        "circle-color": "#f80",
+        "circle-radius": 6
+      }
+    }
+  ]
+}

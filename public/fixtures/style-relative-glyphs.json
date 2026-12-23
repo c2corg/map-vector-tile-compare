@@ -1,0 +1,67 @@
+{
+  "version": 8,
+  "name": "relative glyphs",
+  "glyphs": "../fonts/{fontstack}/{range}.pbf",
+  "sprite": "./sprite",
+  "sources": {
+    "openmaptiles": {
+      "type": "vector",
+      "url": "pmtiles://REPLACE_ME"
+    }
+  },
+  "layers": [
+    {
+      "id": "bg",
+      "type": "background",
+      "paint": {
+        "background-color": "#eef"
+      }
+    },
+    {
+      "id": "landcover",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landcover",
+      "paint": {
+        "fill-color": "#9c6",
+        "fill-opacity": 0.5
+      }
+    },
+    {
+      "id": "roads",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "paint": {
+        "line-color": "#c33",
+        "line-width": 2
+      }
+    },
+    {
+      "id": "poi",
+      "type": "circle",
+      "source": "openmaptiles",
+      "source-layer": "poi",
+      "paint": {
+        "circle-color": "#036",
+        "circle-radius": 4
+      }
+    },
+    {
+      "id": "poi-label",
+      "type": "symbol",
+      "source": "openmaptiles",
+      "source-layer": "poi",
+      "layout": {
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Open Sans Regular"
+        ],
+        "text-size": 10
+      }
+    }
+  ]
+}

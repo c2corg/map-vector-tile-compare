@@ -1,0 +1,9 @@
+[
+  {
+    "id": "cartes-app-outdoors",
+    "name": "cartes.app outdoors",
+    "description": "Snapshot of the cartes.app \"outdoors\" style (OpenMapTiles schema), regenerated with tools/fetch-prod-style.mjs",
+    "sourceToReplace": "openmaptiles",
+    "view": { "zoom": 13, "lat": 45.88, "lng": 6.89 }
+  }
+]

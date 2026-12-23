@@ -1,0 +1,64 @@
+{
+  "tilejson": "3.0.0",
+  "name": "b-xyz",
+  "tiles": [
+    "./xyz/{z}/{x}/{y}.pbf"
+  ],
+  "minzoom": 0,
+  "maxzoom": 12,
+  "bounds": [
+    6.83,
+    45.88,
+    6.93,
+    45.98
+  ],
+  "center": [
+    6.88,
+    45.93,
+    12
+  ],
+  "attribution": "synthetic test data",
+  "vector_layers": [
+    {
+      "id": "poi",
+      "fields": {
+        "osm_id": "Number",
+        "name": "String",
+        "class": "String"
+      },
+      "minzoom": 0,
+      "maxzoom": 12
+    },
+    {
+      "id": "transportation",
+      "fields": {
+        "osm_id": "Number",
+        "class": "String",
+        "name": "String"
+      },
+      "minzoom": 0,
+      "maxzoom": 12
+    },
+    {
+      "id": "landcover",
+      "fields": {
+        "osm_id": "Number",
+        "class": "String",
+        "name": "String"
+      },
+      "minzoom": 0,
+      "maxzoom": 12
+    },
+    {
+      "id": "mountain",
+      "fields": {
+        "osm_id": "Number",
+        "name": "String",
+        "class": "String",
+        "ele": "Number"
+      },
+      "minzoom": 0,
+      "maxzoom": 12
+    }
+  ]
+}

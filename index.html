@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Pages cannot set headers: CSP as a meta tag (design §10). connect-src * is needed because
+         users point at any tile host. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src * data: blob:; connect-src * data: blob:; font-src 'self'; object-src 'none'; base-uri 'self'"
+    />
+    <meta name="description" content="Compare two vector-tile sets and/or two MapLibre styles side by side." />
+    <title>map-vector-tile-compare</title>
+  </head>
+  <body>
+    <header id="bar">
+      <span class="app-title">
+        <button type="button" id="about-btn" aria-haspopup="true" aria-expanded="false">
+          <b>map-vector-tile-compare</b> ▾
+        </button>
+        <span id="preset-name"></span>
+      </span>
+      <span class="chips">
+        <button type="button" id="chip-a" class="chip" data-side="A"></button>
+        <button type="button" id="swap-btn" class="icon-button" data-i18n-title="drawer.swap">⇄</button>
+        <button type="button" id="chip-b" class="chip" data-side="B"></button>
+      </span>
+      <span class="sep"></span>
+      <span class="group">
+        <span data-i18n="bar.zoom"></span>
+        <span id="zoom-buttons"></span>
+        (<span id="zoom-label">—</span>)
+      </span>
+      <span class="sep"></span>
+      <span class="group" role="radiogroup" id="mode-group">
+        <span data-i18n="bar.mode"></span>
+        <label><input type="radio" name="mode" value="swipe" checked /> <span data-i18n="mode.swipe"></span></label>
+        <label
+          ><input type="radio" name="mode" value="side-by-side" /> <span data-i18n="mode.side-by-side"></span
+        ></label>
+        <label><input type="radio" name="mode" value="blink" /> <span data-i18n="mode.blink"></span></label>
+        <button type="button" id="blink-auto" hidden></button>
+      </span>
+      <span class="sep"></span>
+      <span class="group">
+        <label><input type="checkbox" id="diff-toggle" /> <span data-i18n="diff.label"></span></label>
+        <select id="diff-direction" data-i18n-aria-label="diff.direction">
+          <option value="b-only" data-i18n="diff.b-only"></option>
+          <option value="a-only" data-i18n="diff.a-only"></option>
+          <option value="both" data-i18n="diff.both"></option>
+        </select>
+        <button type="button" id="diff-help" class="icon-button" data-i18n-title="diff.help" aria-label="?">?</button>
+        <span id="diff-count"></span>
+      </span>
+      <span class="sep"></span>
+      <span class="group">
+        <button type="button" id="share-btn">🔗 <span data-i18n="share.button"></span></button>
+        <button type="button" id="presets-btn" aria-haspopup="true" aria-expanded="false" hidden>
+          ★ <span data-i18n="presets.button"></span> ▾
+        </button>
+        <span class="lang">
+          <button type="button" data-lang="en">en</button>|<button type="button" data-lang="fr">fr</button>
+        </span>
+      </span>
+    </header>
+    <div id="about-menu" class="menu" hidden></div>
+    <div id="presets-menu" class="menu" hidden></div>
+    <section id="drawer" role="dialog" aria-modal="false" data-i18n-aria-label="drawer.title" hidden></section>
+    <div id="trust-banner" role="alert" hidden></div>
+    <main id="map-wrap" data-mode="swipe">
+      <div id="map-a" class="map" data-role="A"></div>
+      <div id="map-b" class="map" data-role="B"></div>
+      <div id="welcome" class="card" hidden>
+        <h2 data-i18n="welcome.title"></h2>
+        <p data-i18n="welcome.text"></p>
+        <p>
+          <button type="button" id="welcome-demo" data-i18n="welcome.demo"></button>
+          <button type="button" id="welcome-configure" data-i18n="welcome.configure"></button>
+        </p>
+      </div>
+      <div id="blink-label" aria-hidden="true"></div>
+    </main>
+    <aside id="layers-panel">
+      <h4 data-i18n="layers.title"></h4>
+      <div class="layers-tools">
+        <button type="button" id="layers-all" data-i18n="layers.all"></button>
+        <button type="button" id="layers-none" data-i18n="layers.none"></button>
+        <input
+          type="search"
+          id="layers-filter"
+          data-i18n-placeholder="layers.filter"
+          data-i18n-aria-label="layers.filter"
+        />
+      </div>
+      <div id="layers-origin"></div>
+      <div id="layers-list"></div>
+    </aside>
+    <footer id="status" role="button" tabindex="0" aria-expanded="false" data-i18n-title="status.log">
+      <span id="status-text" aria-live="polite"></span>
+      <span id="status-count" hidden></span>
+    </footer>
+    <section id="log-panel" hidden data-i18n-aria-label="status.log">
+      <div class="log-tools">
+        <b data-i18n="status.log"></b>
+        <button type="button" id="log-copy"></button>
+        <button type="button" id="log-clear" data-i18n="status.clearLog"></button>
+        <button type="button" id="log-close" data-i18n-aria-label="common.close">✕</button>
+      </div>
+      <ol id="log-list"></ol>
+    </section>
+    <dialog id="dialog"></dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
