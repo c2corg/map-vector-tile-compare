@@ -129,3 +129,68 @@ export function setupClickInspector(map: MlMap, hooks?: InspectorHooks): void {
     map.getCanvas().style.cursor = queryAround(map, e.point).length ? 'pointer' : ''
   })
 }
+
+/** One block per feature, with the rows that differ from `other` highlighted (A|B variant). */
+function comparedBlock(f: InspectFeature, other: InspectFeature | undefined): HTMLElement {
+  const block = featureBlock(f, other ? '' : 'unpaired')
+  if (!other) return block
+  const mine = f.properties || {}
+  const theirs = other.properties || {}
+  for (const row of block.querySelectorAll<HTMLTableRowElement>('tr[data-key]')) {
+    const k = row.dataset.key!
+    if (!(k in theirs)) row.classList.add('prop-missing')
+    else if (JSON.stringify(theirs[k]) !== JSON.stringify(mine[k])) row.classList.add('prop-diff')
+  }
+  return block
+}
+
+/**
+ * A|B popup (design §7.2): features at the same point on both maps, paired with `key`
+ * (the diff fingerprint). Differing properties are highlighted, properties missing on the other
+ * side struck through, unpaired features listed under "only in A / only in B".
+ */
+export function popupCompareContent(
+  a: InspectFeature[],
+  b: InspectFeature[],
+  key: (f: InspectFeature) => string,
+): HTMLElement {
+  const la = dedupeFeatures(a).slice(0, MAX_FEATURES)
+  const lb = dedupeFeatures(b).slice(0, MAX_FEATURES)
+  const box = h('div', { class: 'inspector inspector-ab' }, h('h6', null, 'A'), h('h6', null, 'B'))
+  if (!la.length && !lb.length) {
+    box.appendChild(h('i', null, t('inspector.empty')))
+    return box
+  }
+  const byKeyB = new Map<string, InspectFeature>()
+  for (const f of lb) if (!byKeyB.has(key(f))) byKeyB.set(key(f), f)
+  const paired = new Set<InspectFeature>()
+  const onlyA: InspectFeature[] = []
+  for (const fa of la) {
+    const fb = byKeyB.get(key(fa))
+    if (fb && !paired.has(fb)) {
+      paired.add(fb)
+      box.append(
+        h('div', { class: 'pair-a' }, comparedBlock(fa, fb)),
+        h('div', { class: 'pair-b' }, comparedBlock(fb, fa)),
+      )
+    } else onlyA.push(fa)
+  }
+  const onlyB = lb.filter((f) => !paired.has(f))
+  if (onlyA.length || onlyB.length) {
+    box.append(
+      h(
+        'div',
+        { class: 'only-a' },
+        onlyA.length ? h('h6', null, t('inspector.onlyIn', { side: 'A' })) : null,
+        onlyA.map((f) => comparedBlock(f, undefined)),
+      ),
+      h(
+        'div',
+        { class: 'only-b' },
+        onlyB.length ? h('h6', null, t('inspector.onlyIn', { side: 'B' })) : null,
+        onlyB.map((f) => comparedBlock(f, undefined)),
+      ),
+    )
+  }
+  return box
+}

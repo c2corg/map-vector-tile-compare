@@ -20,6 +20,9 @@ export const en = {
   'diff.both': 'both',
   'diff.polygons': 'include polygons (noisy at tile edges)',
   'diff.idFields': 'identity properties',
+  'diff.options': 'diff options',
+  'diff.idFieldsHint': 'comma-separated, in order; default osm_id, id',
+  'restore.mismatch': 'Side {side}: the re-opened file differs from the saved one ({what})',
   'diff.countB': '{n} only in B (current view, {geoms})',
   'diff.countA': '{n} only in A (current view, {geoms})',
   'diff.countBoth': '{b} only in B, {a} only in A (current view, {geoms})',
@@ -114,6 +117,7 @@ export const en = {
   'drawer.copyAtoB': 'B = A',
   'drawer.loadAnyway': 'Load anyway (no validation)',
   'drawer.label': 'label',
+  'drawer.allowAccess': 'Allow access again',
   'drawer.dropHint': 'or drop a file here',
   'welcome.title': 'Compare two vector-tile sets or two styles',
   'welcome.text':

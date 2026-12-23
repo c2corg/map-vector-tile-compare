@@ -22,6 +22,9 @@ export const fr: Record<MessageKey, string> = {
   'diff.both': 'les deux',
   'diff.polygons': 'inclure les polygones (bruité aux bords des tuiles)',
   'diff.idFields': "propriétés d'identité",
+  'diff.options': 'options du diff',
+  'diff.idFieldsHint': "séparées par des virgules, dans l'ordre ; par défaut osm_id, id",
+  'restore.mismatch': 'Côté {side} : le fichier ré-ouvert diffère de celui enregistré ({what})',
   'diff.countB': '{n} élément(s) ajouté(s) (vue actuelle, {geoms})',
   'diff.countA': '{n} élément(s) supprimé(s) (vue actuelle, {geoms})',
   'diff.countBoth': '{b} seulement dans B, {a} seulement dans A (vue actuelle, {geoms})',
@@ -117,6 +120,7 @@ export const fr: Record<MessageKey, string> = {
   'drawer.copyAtoB': 'B = A',
   'drawer.loadAnyway': 'Charger quand même (sans validation)',
   'drawer.label': 'libellé',
+  'drawer.allowAccess': "Autoriser l'accès à nouveau",
   'drawer.dropHint': 'ou déposer un fichier ici',
   'welcome.title': 'Comparer deux jeux de tuiles vectorielles ou deux styles',
   'welcome.text':

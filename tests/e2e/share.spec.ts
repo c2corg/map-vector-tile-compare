@@ -81,7 +81,9 @@ test('share link with unknown hosts: trust banner', async ({ page }) => {
   await expect(page.locator('#trust-banner')).toContainText(`This link loads data from: ${server.origin.slice(7)}`)
   await page.locator('#trust-cancel').click()
   await expect(page.locator('#welcome')).toBeVisible()
-  await page.reload()
+  // Cancel drops the config from the hash: open the link again
+  await page.goto('about:blank')
+  await page.goto(url)
   await page.locator('#trust-load').click()
   await waitForSides(page)
   await page.reload()

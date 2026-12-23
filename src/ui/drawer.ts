@@ -35,6 +35,8 @@ export interface DrawerHost {
   rememberFile(side: SideId, kind: PickKind, picked: PickedFile): Promise<LocalFileRef>
   /** re-reads a local style from its stored handle */
   reloadStyleFromDisk?(side: SideId): Promise<void>
+  /** asks again for permission on stored file handles (Chromium), then applies the side */
+  repermit?(side: SideId): Promise<void>
 }
 
 type Draft = Record<SideId, SideConfig>
@@ -408,7 +410,22 @@ export class Drawer {
             date: new Date(ref.lastModified).toLocaleString(),
           })
         : t('drawer.pickAgainNoInfo', { name: ref.name })
-      row.appendChild(h('div', { class: 'pick-again', id: `${k}-${kind}-pick-again` }, info))
+      const card = h('div', { class: 'pick-again', id: `${k}-${kind}-pick-again` }, info)
+      if (ref.handleKey && hasFileSystemAccess() && this.host.repermit) {
+        card.append(
+          ' ',
+          h(
+            'button',
+            {
+              type: 'button',
+              id: `${k}-${kind}-repermit`,
+              on: { click: () => void this.host.repermit?.(side).then(() => this.resync()) },
+            },
+            t('drawer.allowAccess'),
+          ),
+        )
+      }
+      row.appendChild(card)
     }
     row.appendChild(h('div', { class: 'detected' }, t('drawer.dropHint')))
     return row

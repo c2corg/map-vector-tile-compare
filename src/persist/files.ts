@@ -58,3 +58,33 @@ export function fileMismatch(ref: LocalFileRef, file: File): ('name' | 'size' | 
   if (ref.lastModified && ref.lastModified !== file.lastModified) out.push('date')
   return out
 }
+
+/** The permission part of the File System Access API (not in every TS DOM lib yet). */
+interface PermissionedHandle {
+  queryPermission?: (d: { mode: 'read' }) => Promise<PermissionState>
+  requestPermission?: (d: { mode: 'read' }) => Promise<PermissionState>
+  getFile(): Promise<File>
+}
+
+export type RestoreOutcome = { file: File } | { needsPermission: true } | { missing: true }
+
+/**
+ * Re-opens a stored handle (design §5): granted → read; `prompt` → requestPermission() when
+ * `interactive` (the click on a recent/preset is the user gesture), otherwise report it.
+ * Denied or gone (NotFoundError) → missing: the drawer shows the "pick again" card.
+ */
+export async function reopenHandle(handle: unknown, interactive: boolean): Promise<RestoreOutcome> {
+  const h = handle as PermissionedHandle | undefined
+  if (!h || typeof h.getFile !== 'function') return { missing: true }
+  try {
+    let perm: PermissionState = h.queryPermission ? await h.queryPermission({ mode: 'read' }) : 'granted'
+    if (perm === 'prompt') {
+      if (!interactive || !h.requestPermission) return { needsPermission: true }
+      perm = await h.requestPermission({ mode: 'read' })
+    }
+    if (perm !== 'granted') return { missing: true }
+    return { file: await h.getFile() }
+  } catch {
+    return { missing: true }
+  }
+}

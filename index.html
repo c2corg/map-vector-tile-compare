@@ -49,6 +49,17 @@
           <option value="a-only" data-i18n="diff.a-only"></option>
           <option value="both" data-i18n="diff.both"></option>
         </select>
+        <button
+          type="button"
+          id="diff-options-btn"
+          class="icon-button"
+          data-i18n-title="diff.options"
+          data-i18n-aria-label="diff.options"
+          aria-haspopup="true"
+          aria-expanded="false"
+        >
+          ⚙
+        </button>
         <button type="button" id="diff-help" class="icon-button" data-i18n-title="diff.help" aria-label="?">?</button>
         <span id="diff-count"></span>
       </span>
@@ -65,6 +76,7 @@
     </header>
     <div id="about-menu" class="menu" hidden></div>
     <div id="presets-menu" class="menu" hidden></div>
+    <div id="diff-menu" class="menu" hidden></div>
     <section id="drawer" role="dialog" aria-modal="false" data-i18n-aria-label="drawer.title" hidden></section>
     <div id="trust-banner" role="alert" hidden></div>
     <main id="map-wrap" data-mode="swipe">
@@ -79,6 +91,7 @@
         </p>
       </div>
       <div id="blink-label" aria-hidden="true"></div>
+      <div id="ghost-cursor" class="ghost-cursor" hidden></div>
     </main>
     <aside id="layers-panel">
       <h4 data-i18n="layers.title"></h4>

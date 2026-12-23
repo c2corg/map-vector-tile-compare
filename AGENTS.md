@@ -54,6 +54,17 @@ npm run fixtures  # tsx tools/make-fixtures.ts → public/fixtures/ (commit the 
   `setInputFiles`.
 - `window.__compareMaps = { A, B }` (legacy hook) and `window.__app` are exposed for tests;
   `window.__mvtcLog()` returns the status log.
+- MapLibre v6 no longer emits `error` for failed glyph ranges (it renders glyphs locally and
+  `console.warn`s once per codepoint): `App.watchGlyphWarnings` wraps `console.warn` to group them
+  in the status log (with a re-entry guard: `log()` itself warns).
+- Playwright `route.fulfill()` responses skip CORS checks: the CORS e2e test uses a real second
+  server (`tests/e2e/tile-server.ts`, random port, Range support).
+- `vite preview` uses `appType: 'mpa'` so unknown paths are 404 like Pages (the SPA fallback
+  returned index.html with 200 for missing tiles).
+- `page.goto(sameUrlWithOtherHash)` is a same-document navigation (no reload): tests go through
+  `about:blank` first.
+- A programmatic `<a download>.click()` bubbles to `document` and closed the menus: stop its
+  propagation.
 - typescript-eslint 8.x supports TypeScript < 6.1: TypeScript is pinned to 6.0.x.
 - No `innerHTML`/`insertAdjacentHTML`/`setHTML` (ESLint `no-restricted-syntax`). Use `h()`.
 

@@ -3,6 +3,8 @@ export interface Prefs {
   lang?: string
   blinkMs?: number
   zoomButtons?: number[]
+  /** inspector: A|B columns (default: on, except in blink mode) */
+  inspectorCompare?: boolean
 }
 
 const KEY = 'mvtc:prefs'

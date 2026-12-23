@@ -20,7 +20,18 @@ inspector; 3. presets menu. Recorded with Playwright `video` on the fixtures. --
 - **Inspector**: click a feature to see all its properties (built with `textContent` only, so
   tile values can never inject HTML).
 - **Diff**: highlights the rendered features that exist on one side only, in the current view.
+- **Inspector A|B**: the features at the clicked point on both sides, paired, with the
+  properties that differ highlighted.
 - **Share link**: the whole config is in readable hash parameters.
+- **Recent and presets**: the last 10 comparisons are kept automatically (IndexedDB), named
+  presets can be saved, renamed, exported and imported as JSON. The last session (config and
+  view) comes back on reload.
+- **Local files come back**: on Chromium the file handles are stored, so a preset with local
+  files re-opens after one permission prompt; elsewhere the drawer asks to pick the same file
+  again (name, size and date shown, with a warning if it differs). Local styles are stored with
+  the preset (≤ 5 MB) and can be reloaded from disk (⟳).
+- **Keyboard**: `1`–`4` zoom, `S`/`D`/`B` swipe / side-by-side / blink, `Space` blink, `X` swap,
+  `I` diff, `Esc` close, `?` help.
 
 ## Quick start
 
