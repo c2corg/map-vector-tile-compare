@@ -20,7 +20,9 @@ Built on 2026-12-22/23 with `tilemaker/test/build.sh` from
 [codeberg.org/cartes/serveur](https://codeberg.org/cartes/serveur) (MVT
 encoding forced for the test builds; production uses MLT). Input: the
 openstreetmap.fr Haute-Savoie extract, cut to the bbox above with
-`tilemaker/test/prepare-data.sh`.
+`tilemaker/test/prepare-data.sh`. `after.pmtiles` refreshed on 2026-12-24
+with the PR's `node_keys` fix: `mountain_pass=yes`, `emergency=mountain_rescue`,
+`man_made=water_point` and `climbing=crag` nodes were silently dropped before it.
 
 To refresh: rerun those scripts, then replace the files on this branch with a
 new commit (or an amended one, so clones stay small).
