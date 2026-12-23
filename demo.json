@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "name": "Chamonix — cartes/serveur #172 (before / after)",
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "a": { "tiles": { "kind": "url", "url": "./demo/base.pmtiles" }, "style": { "kind": "generic" }, "replace": { "mode": "auto" }, "label": "before #172" },
+  "b": { "tiles": { "kind": "url", "url": "./demo/after.pmtiles" }, "style": { "kind": "generic" }, "replace": { "mode": "auto" }, "label": "after #172" },
+  "mode": "swipe",
+  "diff": { "enabled": false, "direction": "b-only", "polygons": false },
+  "hiddenSourceLayers": [],
+  "view": { "zoom": 12, "lat": 45.93, "lng": 6.88 }
+}
