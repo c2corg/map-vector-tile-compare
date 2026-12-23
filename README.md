@@ -78,6 +78,16 @@ This matrix comes from the browsers' documentation; it still has to be checked b
 deployed site (see [AGENTS.md](AGENTS.md)). Any other `http://` URL is blocked on the https site
 (mixed content): serve it over https, use the file picker, or run the tool locally.
 
+## Security
+
+- Files are read in the browser (`File` slices); nothing is uploaded.
+- Values from tiles, styles and URLs reach the page through `textContent` only; source
+  attributions (HTML by spec) are reduced to text and `https` links.
+- A style or tile URL makes your browser request other hosts. When you open a **shared link**
+  that points at hosts you never accepted, a banner lists them with Load / Cancel.
+- A Content-Security-Policy meta tag allows scripts and workers from the site only
+  (`connect-src *` is needed to read tiles from any host).
+
 ## URL format
 
 ```
@@ -118,6 +128,10 @@ runtime), and its relief/contour sources use the app's internal protocols (`dem-
 - Not supported: raster tiles, `.mbtiles`, a local folder of z/x/y tiles, PMTiles v2, style
   editing (use Maputnik), mobile layout.
 - Glyphs of the generic style come from `orangemug.github.io/font-glyphs`.
+- An XYZ template without metadata gets its layer list from one probed tile around the centre
+  (the panel says so, with a "Re-scan layers here" button) and a default z0–14 range.
+- A TileJSON is fetched by the tool and inlined, so relative `tiles` resolve against it. A
+  TileJSON *referenced by a style* is read by MapLibre, which does not resolve relative tiles.
 
 ## Development
 

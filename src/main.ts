@@ -20,6 +20,7 @@ import { byId, h } from './ui/dom'
 import { Drawer } from './ui/drawer'
 import { rebuildLayerPanel, setupLayersPanel } from './ui/layers-panel'
 import { share } from './ui/share'
+import { askTrust, untrustedHosts } from './ui/trust'
 import { log, setupStatus } from './ui/status'
 import { loadPrefs, savePrefs } from './persist/prefs'
 
@@ -134,7 +135,8 @@ async function main(): Promise<void> {
   for (const err of hashState.errors) log('error', t('err.config', { detail: err }))
   renderBar(app)
   const config = hashState.config
-  if (config) {
+  const untrusted = config ? untrustedHosts(config) : []
+  if (config && (!untrusted.length || (await askTrust(untrusted)))) {
     if (hashState.view) jumpToView([maps.A, maps.B], hashState.view)
     await app.applyConfig(config)
     if ([config.a, config.b].some((s) => s.tiles.kind === 'file' || s.style.kind === 'file')) drawer.open('A')

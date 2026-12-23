@@ -41,7 +41,7 @@ export class App {
   needsInitialView = true
   lastDiff?: DiffResult
   hooks: AppHooks = {}
-  private runtimeErrors = new Map<string, { entry: LogEntry; count: number }>()
+  private runtimeErrors = new Map<string, { entry: LogEntry; count: number; ids: Set<string> }>()
   private diffTimer?: ReturnType<typeof setTimeout>
 
   constructor(
@@ -50,6 +50,7 @@ export class App {
   ) {
     this.controller = new CompareController(maps, wrap)
     for (const side of SIDES) this.watchErrors(side)
+    this.watchGlyphWarnings()
     for (const m of [maps.A, maps.B]) m.on('moveend', () => this.scheduleDiff())
     this.exposeForTests()
   }
@@ -78,19 +79,74 @@ export class App {
           : /sprite/i.test(url)
             ? 'sprite'
             : 'map'
-      const status = e.error?.status ?? /\b([1-5]\d\d)\b/.exec(msg)?.[1]
-      const detail = status ? `HTTP ${status}` : msg.slice(0, 160)
-      const key = `${s}|${what}|${detail}`
-      const known = this.runtimeErrors.get(key)
-      if (known) {
-        known.count++
-        updateLogEntry(known.entry, t('err.runtime', { side: s, what, n: known.count, detail }))
+      const bare = msg.replace(/https?:\/\/\S+|[a-z-]+:\/\/\S+/gi, '').trim()
+      const status = e.error?.status || /\(([1-5]\d\d)\)/.exec(msg)?.[1]
+      if (/\bmlt\b|MapLibre Tile/i.test(msg) && !status) {
+        this.recordRuntimeError(s, 'mlt', msg, msg, 'error')
         return
       }
-      // no `side` option: the message already starts with [A]/[B]
-      const entry = log('warn', t('err.runtime', { side: s, what, n: 1, detail }), { detail: msg })
-      this.runtimeErrors.set(key, { entry, count: 1 })
+      // URLs are left out of the detail, so that the same failure on many tiles is one line
+      const detail = status
+        ? `HTTP ${status}`
+        : /Failed to fetch|NetworkError|Load failed/i.test(bare)
+          ? 'network error'
+          : bare.slice(0, 160)
+      this.recordRuntimeError(s, what, detail, msg, 'warn', url)
     })
+  }
+
+  /**
+   * MapLibre v6 does not emit `error` for glyph ranges that fail: it renders the glyphs locally
+   * and warns once per codepoint. Those warnings are grouped here like the other runtime errors.
+   */
+  private watchGlyphWarnings(): void {
+    const original = console.warn.bind(console)
+    let busy = false // log() itself calls console.warn: no re-entry
+    console.warn = (...args: unknown[]) => {
+      original(...args)
+      if (busy) return
+      const text = args.map(String).join(' ')
+      const m = /Unable to load glyph range .*AJAXError: .*?\((\d+)\): (.+?\.pbf)/.exec(text)
+      if (!m) return
+      const url = m[2]!
+      const side = SIDES.find((sd) => {
+        const glyphs = this.maps[sd].getStyle()?.glyphs
+        const prefix = glyphs?.split('{')[0]
+        return !!prefix && decodeURI(url).startsWith(decodeURI(prefix))
+      })
+      if (!side) return
+      busy = true
+      try {
+        this.recordRuntimeError(side, 'glyphs', m[1] === '0' ? 'network' : `HTTP ${m[1]}`, text, 'warn', url)
+      } finally {
+        busy = false
+      }
+    }
+  }
+
+  /** One log line per side + kind + detail; the count is the number of distinct failed requests. */
+  private recordRuntimeError(
+    side: SideId,
+    what: string,
+    detail: string,
+    msg: string,
+    level: 'warn' | 'error',
+    id?: string,
+  ): void {
+    const key = `${side}|${what}|${detail}`
+    const text = (n: number) =>
+      what === 'mlt' ? t('err.mlt', { detail: detail.slice(0, 200) }) : t('err.runtime', { side, what, n, detail })
+    const known = this.runtimeErrors.get(key)
+    if (known) {
+      if (id && known.ids.has(id)) return
+      if (id) known.ids.add(id)
+      known.count++
+      updateLogEntry(known.entry, (what === 'mlt' ? `[${side}] ` : '') + text(known.count))
+      return
+    }
+    // err.runtime already starts with [A]/[B]
+    const entry = log(level, text(1), what === 'mlt' ? { side, detail: msg } : { detail: msg })
+    this.runtimeErrors.set(key, { entry, count: 1, ids: new Set(id ? [id] : []) })
   }
 
   // ---------------------------------------------------------------- apply
@@ -169,6 +225,7 @@ export class App {
       sides: this.sides,
       getHidden: () => this.config.hiddenSourceLayers,
       setHidden: (hidden: string[]) => this.setHidden(hidden),
+      rescan: (side: SideId) => void this.applySide(side, this.sideConfig(side), this.files[side]),
     }
   }
 

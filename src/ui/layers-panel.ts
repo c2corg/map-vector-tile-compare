@@ -54,6 +54,8 @@ export interface LayersPanelHost {
   sides: Record<SideId, SideState>
   getHidden(): string[]
   setHidden(hidden: string[]): void
+  /** re-applies a side (new tile probe at the current view) */
+  rescan?(side: SideId): void
 }
 
 let filterText = ''
@@ -72,7 +74,18 @@ export function rebuildLayerPanel(host: LayersPanelHost): void {
     const vl = host.sides[side].info?.vectorLayers
     if (!vl) continue
     const key = `layers.origin.${vl.origin}` as const
-    origin.appendChild(h('div', { class: `origin origin-${vl.origin}` }, t(key, { side, z: vl.probeZoom ?? '' })))
+    const line = h('div', { class: `origin origin-${vl.origin}` }, t(key, { side, z: vl.probeZoom ?? '' }))
+    if ((vl.origin === 'probe' || vl.origin === 'fallback') && host.rescan) {
+      line.append(
+        ' ',
+        h(
+          'button',
+          { type: 'button', class: 'link-button', on: { click: () => host.rescan?.(side) } },
+          t('layers.rescan'),
+        ),
+      )
+    }
+    origin.appendChild(line)
   }
 
   if (!rows.length) {

@@ -10,7 +10,7 @@
  *    (1 peak).
  * So the expected diff is: B only = 2 features (POI 110 + peak 401), A only = 1 (line 205).
  *
- * Outputs: a.pmtiles, b.pmtiles, xyz/{z}/{x}/{y}.pbf + tilejson.json (B tiles), and a few
+ * Outputs: a.pmtiles, b.pmtiles, a-mlt.pmtiles (A encoded as MLT), xyz/{z}/{x}/{y}.pbf + tilejson.json (B tiles), and a few
  * styles exercising prepareStyle (relative glyphs, custom protocol, two vector sources,
  * properties newer than the pinned MapLibre).
  */
@@ -18,6 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { GeoJSONVT } from '@maplibre/geojson-vt'
 import { fromGeojsonVt } from '@maplibre/vt-pbf'
+import { encodeTile, type FeatureInput, type Layer as MltLayer } from '@maplibre/mlt'
 import type { Feature, FeatureCollection, Geometry } from 'geojson'
 import { writePmtiles, type WriterTile } from './pmtiles-writer.ts'
 
@@ -167,7 +168,39 @@ export function vectorLayersOf(set: LayerSet) {
   return Object.entries(set).map(([id, feats]) => ({ id, fields: fieldsOf(feats), minzoom: 0, maxzoom: MAX_ZOOM }))
 }
 
-function buildTiles(set: LayerSet): WriterTile[] {
+type VtTile = NonNullable<ReturnType<GeoJSONVT['getTile']>>
+
+/** geojson-vt tile → MLT layer (same features, tile coordinates, rings without the closing point). */
+function toMltLayer(name: string, tile: VtTile): MltLayer {
+  const features: FeatureInput[] = tile.features.map((feat) => {
+    const g = feat.geometry as unknown as number[][] | number[][][]
+    const properties = Object.fromEntries(
+      Object.entries((feat as unknown as { tags: Record<string, string | number> }).tags ?? {}),
+    )
+    if (feat.type === 1) {
+      const pts = g as [number, number][]
+      return {
+        geometry: pts.length === 1 ? { type: 'Point', coordinates: pts[0]! } : { type: 'MultiPoint', coordinates: pts },
+        properties,
+      }
+    }
+    const parts = g as [number, number][][]
+    if (feat.type === 2) {
+      return {
+        geometry:
+          parts.length === 1
+            ? { type: 'LineString', coordinates: parts[0]! }
+            : { type: 'MultiLineString', coordinates: parts },
+        properties,
+      }
+    }
+    // the fixtures only have simple polygons: one outer ring per feature
+    return { geometry: { type: 'Polygon', coordinates: parts.map((r) => r.slice(0, -1)) }, properties }
+  })
+  return { name, extent: 4096, features }
+}
+
+function buildTiles(set: LayerSet, encoding: 'mvt' | 'mlt' = 'mvt'): WriterTile[] {
   const indexes = Object.entries(set).map(([id, feats]) => {
     const fc: FeatureCollection = { type: 'FeatureCollection', features: feats }
     return [id, new GeoJSONVT(fc, { maxZoom: MAX_ZOOM, indexMaxZoom: MAX_ZOOM, indexMaxPoints: 0 })] as const
@@ -176,13 +209,17 @@ function buildTiles(set: LayerSet): WriterTile[] {
   for (let z = 0; z <= MAX_ZOOM; z++) {
     for (let x = lon2tile(BOX[0], z); x <= lon2tile(BOX[2], z); x++) {
       for (let y = lat2tile(BOX[3], z); y <= lat2tile(BOX[1], z); y++) {
-        const layers: Record<string, NonNullable<ReturnType<GeoJSONVT['getTile']>>> = {}
+        const layers: Record<string, VtTile> = {}
         for (const [id, index] of indexes) {
           const tile = index.getTile(z, x, y)
           if (tile && tile.features.length) layers[id] = tile
         }
         if (!Object.keys(layers).length) continue
-        tiles.push({ z, x, y, data: fromGeojsonVt(layers, { version: 2, extent: 4096 }) })
+        const data =
+          encoding === 'mlt'
+            ? encodeTile(Object.entries(layers).map(([name, tile]) => toMltLayer(name, tile)))
+            : fromGeojsonVt(layers, { version: 2, extent: 4096 })
+        tiles.push({ z, x, y, data })
       }
     }
   }
@@ -216,6 +253,14 @@ function main(): void {
     write(`${name}.pmtiles`, writePmtiles(tiles, { bounds: BOX, center: CENTER, metadata: tilesetMetadata(name, set) }))
     console.log(`${name}.pmtiles: ${tiles.length} tiles`)
   }
+
+  // MLT copy of A (Q5: @maplibre/mlt has a JS encoder)
+  const mlt = buildTiles(SET_A, 'mlt')
+  write(
+    'a-mlt.pmtiles',
+    writePmtiles(mlt, { tileType: 6, bounds: BOX, center: CENTER, metadata: tilesetMetadata('a-mlt', SET_A) }),
+  )
+  console.log(`a-mlt.pmtiles: ${mlt.length} tiles`)
 
   // XYZ copy of B, plus a TileJSON pointing at it with a relative URL.
   const tilesB = buildTiles(SET_B)

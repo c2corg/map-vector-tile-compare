@@ -4,9 +4,10 @@
  */
 import type { VectorSourceSpecification } from 'maplibre-gl'
 import type { SideId, TileEncoding, TileSourceConfig, TileUrlFormat, ViewState } from '../config/types'
-import { UserError } from './errors'
+import { fetchChecked, UserError } from './errors'
 import { openPmtiles } from './pmtiles'
 import { loadVectorLayers, type VectorLayersResult } from './vector-layers'
+import { resolveRelative, sanitizeAttribution } from '../style/prepare'
 
 export interface TileSourceInfo {
   sourceSpec: VectorSourceSpecification
@@ -91,5 +92,102 @@ export async function resolveTiles(cfg: TileSourceConfig, ctx: ResolveContext): 
   }
   const format = cfg.format ?? detectTileUrlFormat(cfg.url)
   if (format === 'pmtiles') return resolvePmtiles({ url: cfg.url }, basename(cfg.url))
-  throw new UserError('err.notTileJson')
+  if (format === 'xyz') return resolveXyz(cfg.url, cfg.encoding, ctx)
+  return resolveTileJson(cfg.url, cfg.encoding, ctx)
+}
+
+/** Default zoom range of an XYZ template without metadata (OpenMapTiles-like schemas stop at 14). */
+export const XYZ_DEFAULT_MAXZOOM = 14
+
+export function encodingFromUrl(url: string): TileEncoding {
+  return /\.mlt(\?|$|#)/i.test(url) ? 'mlt' : 'mvt'
+}
+
+async function probeLater(opts: import('./probe').ProbeOptions) {
+  const { probeTile } = await import('./probe')
+  return probeTile(opts)
+}
+
+async function resolveXyz(url: string, enc: TileEncoding | undefined, ctx: ResolveContext): Promise<TileSourceInfo> {
+  const encoding = enc ?? encodingFromUrl(url)
+  const sourceSpec: VectorSourceSpecification = {
+    type: 'vector',
+    tiles: [url],
+    minzoom: 0,
+    maxzoom: XYZ_DEFAULT_MAXZOOM,
+  }
+  if (encoding === 'mlt') sourceSpec.encoding = 'mlt'
+  const view = ctx.view ?? { zoom: 12, lat: 0, lng: 0 }
+  // the probe throws on network/CORS problems: the tiles would fail the same way
+  const probed = await probeLater({ template: url, encoding, view, minzoom: 0, maxzoom: XYZ_DEFAULT_MAXZOOM })
+  return {
+    sourceSpec,
+    vectorLayers: await loadVectorLayers({ probe: async () => probed }),
+    encoding,
+    format: 'xyz',
+    minzoom: 0,
+    maxzoom: XYZ_DEFAULT_MAXZOOM,
+    label: basename(url),
+  }
+}
+
+interface TileJson {
+  tiles?: unknown
+  minzoom?: unknown
+  maxzoom?: unknown
+  bounds?: unknown
+  attribution?: unknown
+  scheme?: unknown
+  encoding?: unknown
+  vector_layers?: unknown
+  name?: unknown
+}
+
+/**
+ * TileJSON: fetched by us (not by MapLibre) so that relative `tiles` resolve against the
+ * TileJSON URL and the layers are known; the source spec is inlined.
+ */
+async function resolveTileJson(
+  url: string,
+  enc: TileEncoding | undefined,
+  ctx: ResolveContext,
+): Promise<TileSourceInfo> {
+  const res = await fetchChecked(url)
+  let tj: TileJson
+  try {
+    tj = (await res.json()) as TileJson
+  } catch {
+    throw new UserError('err.notTileJson')
+  }
+  if (!tj || !Array.isArray(tj.tiles) || !tj.tiles.length || !tj.tiles.every((t) => typeof t === 'string'))
+    throw new UserError('err.notTileJson')
+  const base = res.url || url
+  const tiles = (tj.tiles as string[]).map((t) => resolveRelative(t, base))
+  const minzoom = typeof tj.minzoom === 'number' ? tj.minzoom : 0
+  const maxzoom = typeof tj.maxzoom === 'number' ? tj.maxzoom : 22
+  const encoding = enc ?? (tj.encoding === 'mlt' ? 'mlt' : encodingFromUrl(tiles[0]!))
+  const scheme = tj.scheme === 'tms' ? 'tms' : undefined
+  const sourceSpec: VectorSourceSpecification = { type: 'vector', tiles, minzoom, maxzoom }
+  if (scheme) sourceSpec.scheme = scheme
+  if (encoding === 'mlt') sourceSpec.encoding = 'mlt'
+  const bounds = Array.isArray(tj.bounds) ? validBounds(tj.bounds as number[]) : undefined
+  if (bounds) sourceSpec.bounds = bounds
+  const attribution = typeof tj.attribution === 'string' ? sanitizeAttribution(tj.attribution) : undefined
+  if (attribution) sourceSpec.attribution = attribution
+  const view = ctx.view ?? { zoom: 12, lat: 0, lng: 0 }
+  const info: TileSourceInfo = {
+    sourceSpec,
+    vectorLayers: await loadVectorLayers({
+      tilejson: tj,
+      probe: () => probeLater({ template: tiles[0]!, encoding, view, minzoom, maxzoom, scheme }),
+    }),
+    encoding,
+    format: 'tilejson',
+    minzoom,
+    maxzoom,
+    label: typeof tj.name === 'string' && tj.name ? tj.name.slice(0, 80) : basename(url),
+  }
+  if (bounds) info.bounds = bounds
+  if (attribution) info.attribution = attribution
+  return info
 }

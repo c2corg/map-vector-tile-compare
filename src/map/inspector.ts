@@ -6,6 +6,9 @@ import { Popup, type LngLat, type Map as MlMap, type MapGeoJSONFeature, type Poi
 import { t } from '../i18n'
 import { h } from '../ui/dom'
 import { DIFF_SOURCE_ID } from './diff'
+import { tileAt } from './tiles'
+
+export { tileAt }
 
 /** A few pixels around the click: small circles (~3 px) are otherwise hard to hit. */
 export const CLICK_TOLERANCE_PX = 4
@@ -89,16 +92,6 @@ export function popupContentFor(features: InspectFeature[]): HTMLElement {
   }
   for (const f of list) box.appendChild(featureBlock(f))
   return box
-}
-
-/** Slippy-map tile coordinates of a point at an integer zoom. */
-export function tileAt(lng: number, lat: number, zoom: number): [number, number, number] {
-  const z = Math.max(0, Math.floor(zoom))
-  const n = 2 ** z
-  const x = Math.min(n - 1, Math.max(0, Math.floor(((lng + 180) / 360) * n)))
-  const r = (lat * Math.PI) / 180
-  const y = Math.min(n - 1, Math.max(0, Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n)))
-  return [z, x, y]
 }
 
 /** Header line: `z12.34 · tile 12/2134/1467 · 45.9056, 6.8827` with a copy button. */

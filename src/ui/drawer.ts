@@ -180,6 +180,29 @@ export class Drawer {
         if (e.key === 'Enter') void this.applySide(side)
       })
       tilesField.appendChild(input)
+      const fmt = h('select', { id: `${k}-tiles-format`, 'aria-label': t('drawer.format') })
+      for (const v of ['', 'pmtiles', 'tilejson', 'xyz'])
+        fmt.appendChild(h('option', { value: v, selected: (tiles.format ?? '') === v }, v || t('drawer.format.auto')))
+      fmt.addEventListener('change', () => {
+        if (fmt.value) tiles.format = fmt.value as 'pmtiles' | 'tilejson' | 'xyz'
+        else delete tiles.format
+      })
+      const enc = h('select', { id: `${k}-tiles-enc`, 'aria-label': t('drawer.encoding') })
+      for (const v of ['', 'mvt', 'mlt'])
+        enc.appendChild(
+          h(
+            'option',
+            { value: v, selected: (tiles.encoding ?? '') === v },
+            v ? v.toUpperCase() : t('drawer.format.auto'),
+          ),
+        )
+      enc.addEventListener('change', () => {
+        if (enc.value) tiles.encoding = enc.value as 'mvt' | 'mlt'
+        else delete tiles.encoding
+      })
+      tilesField.appendChild(
+        h('div', { class: 'sub' }, t('drawer.format') + ' ', fmt, ' ' + t('drawer.encoding') + ' ', enc),
+      )
     } else if (cfg.tiles.kind === 'file') {
       tilesField.appendChild(this.fileRow(side, 'tiles', cfg.tiles.file.name ? cfg.tiles.file : undefined))
     }
