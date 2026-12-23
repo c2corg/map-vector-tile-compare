@@ -6,9 +6,11 @@ export const fx = (name: string) => `${BASE}fixtures/${name}`
 /**
  * Keeps tests offline and deterministic: glyph requests get an empty (valid) PBF, every other
  * request to a host other than localhost / 127.0.0.1 is aborted. Also hides the File System Access picker so the tests use
- * the <input type=file> fallback (the FSA picker cannot be automated).
+ * the <input type=file> fallback (the FSA picker cannot be automated). The real demo data
+ * (demo/, present in dist/ after `npm run demo:fetch`) answers 404 unless `opts.demo`: tests use
+ * the synthetic fixtures (`?demo=fixtures`) and never the demo data.
  */
-export async function setup(page: Page, opts: { keepFsa?: boolean } = {}): Promise<string[]> {
+export async function setup(page: Page, opts: { keepFsa?: boolean; demo?: boolean } = {}): Promise<string[]> {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.context().route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => {
@@ -17,6 +19,7 @@ export async function setup(page: Page, opts: { keepFsa?: boolean } = {}): Promi
       return route.fulfill({ status: 200, contentType: 'application/x-protobuf', body: Buffer.alloc(0) })
     return route.abort()
   })
+  if (!opts.demo) await page.context().route('**/demo/**', (route) => route.fulfill({ status: 404, body: '' }))
   if (!opts.keepFsa) {
     await page.addInitScript(() => {
       // @ts-expect-error test-only override

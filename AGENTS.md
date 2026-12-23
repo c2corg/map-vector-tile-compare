@@ -13,6 +13,7 @@ npm test          # vitest run (tests/unit, node environment, no DOM)
 npm run build     # tsc --noEmit && vite build → dist/
 npm run e2e       # playwright test (Chromium; builds, then serves dist with vite preview :4173)
 npm run fixtures  # tsx tools/make-fixtures.ts → public/fixtures/ (commit the output)
+npm run demo:fetch # tools/fetch-demo.sh: demo-data branch → public/demo/ (gitignored)
 ```
 
 ## Layout
@@ -67,6 +68,20 @@ npm run fixtures  # tsx tools/make-fixtures.ts → public/fixtures/ (commit the 
   propagation.
 - typescript-eslint 8.x supports TypeScript < 6.1: TypeScript is pinned to 6.0.x.
 - No `innerHTML`/`insertAdjacentHTML`/`setHTML` (ESLint `no-restricted-syntax`). Use `h()`.
+
+- **Demo data** (Q3) lives on the orphan branch `demo-data` (never check it out in the main
+  worktree; read it with `git show demo-data:demo.json`). pages.yml copies it into `dist/demo/`
+  (skipped when the branch is missing); a push to `demo-data` does not redeploy: run
+  `gh workflow run pages.yml`. `src/config/demo.ts` parses `demo.json` (relative URLs resolve
+  against demo.json's own URL, `attribution` goes through `sanitizeAttribution(…, httpsOnly)`
+  and `setExtraAttribution` on each map whose tiles are one of the demo's).
+- **E2E tests never use the demo data**: once `npm run demo:fetch` has run, `public/demo/` ends
+  up in `dist/`, so `setup()` answers 404 for `**/demo/**` unless `{ demo: true }`. Tests open
+  the fixtures with `?demo=fixtures` or the `▾` menu entry `#preset-fixtures`; a stand-in
+  demo.json is routed per test. `tests/e2e/demo-data.spec.ts` is skipped without
+  `public/demo/demo.json`.
+- maplibre reads `customAttribution` only when the control is added: maps are created with
+  `attributionControl: false` and `src/map/attribution.ts` replaces the control.
 
 ## Manual checks still needed
 

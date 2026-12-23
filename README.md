@@ -35,7 +35,7 @@ inspector; 3. presets menu. Recorded with Playwright `video` on the fixtures. --
 
 ## Quick start
 
-1. Open the app and click **Open the demo** (synthetic fixtures), or click a side chip
+1. Open the app and click **Open the demo** (see [Demo](#demo)), or click a side chip
    (`A: …`) to open the configuration drawer.
 2. For each side, choose **Tiles → file** and pick a `.pmtiles`, or type a URL.
 3. Click **Apply both**.
@@ -46,6 +46,39 @@ Run it locally (needs [mise](https://mise.jdx.dev) or Node ≥ 22.12):
 mise install          # Node from mise.toml
 npm ci
 npm run dev           # http://localhost:5173/
+```
+
+## Demo
+
+**Open the demo** (start screen, or the `▾` menu; link: `?demo`) shows a real before/after pair:
+the Chamonix valley, z0–14, built with tilemaker before and after cartes/serveur#172 (about
+7 MB each). The files live on the orphan branch
+[`demo-data`](https://github.com/c2corg/map-vector-tile-compare/tree/demo-data) (no shared history with `main`): the Pages workflow copies
+them into `demo/`, next to the app (same origin: no CORS, Range supported). The app reads
+`demo/demo.json`, a preset (the share format) plus `name` and `attribution`; its relative URLs
+resolve against `demo.json` itself. Where `demo/demo.json` is missing (forks, local dev), the
+button is hidden.
+
+The `▾` menu also has **Synthetic fixtures** (`?demo=fixtures`): the tiny generated pair of
+`public/fixtures/`, used by the tests.
+
+**Attribution**: the demo tiles are OpenStreetMap data. Map data ©
+[OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map shows this attribution
+whenever a side displays demo tiles.
+
+Local development with the demo:
+
+```sh
+npm run demo:fetch   # git show demo-data:<file> → public/demo/ (gitignored); fetches origin/demo-data if needed
+```
+
+**Refreshing the demo data**: commit the new `base.pmtiles`, `after.pmtiles` and `demo.json` on
+`demo-data` (amending the single commit keeps clones small: `git push --force-with-lease origin
+demo-data`), then redeploy by hand, since a push to `demo-data` does not trigger the workflow:
+
+```sh
+gh workflow run pages.yml
 ```
 
 ## Serving your tiles
@@ -152,6 +185,7 @@ npm test            # vitest (unit)
 npm run build       # static site in dist/ (base './', works on Pages and forks)
 npm run e2e         # Playwright (Chromium) against `vite preview` of a fresh build
 npm run fixtures    # regenerate public/fixtures/ (tools/make-fixtures.ts)
+npm run demo:fetch  # copy the demo data into public/demo/ (also enables tests/e2e/demo-data.spec.ts)
 ```
 
 See [AGENTS.md](AGENTS.md) for the architecture notes and gotchas, and

@@ -1,5 +1,7 @@
 name: Deploy to GitHub Pages
 
+# The demo tiles live on the orphan branch `demo-data` (no workflow file there), so pushing to it
+# does not redeploy. After refreshing the demo data, run: gh workflow run pages.yml
 on:
   push:
     branches: [main]
@@ -27,6 +29,26 @@ jobs:
           key: npm-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npm run build
+      # Demo data (Q3): copied from the orphan branch `demo-data` into dist/demo/ (same origin:
+      # no CORS, Pages answers Range requests). Skipped when the branch is missing (forks).
+      - id: demo
+        run: |
+          if git ls-remote --exit-code --heads origin demo-data >/dev/null; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::no demo-data branch: deploying without demo data"
+          fi
+      - if: steps.demo.outputs.present == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: demo-data
+          path: demo-data
+          lfs: false
+      - if: steps.demo.outputs.present == 'true'
+        run: |
+          mkdir -p dist/demo
+          cp demo-data/*.pmtiles demo-data/demo.json demo-data/README.md dist/demo/
+          ls -l dist/demo
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

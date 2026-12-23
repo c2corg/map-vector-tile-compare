@@ -55,7 +55,8 @@ export const fr: Record<MessageKey, string> = {
   'presets.import': 'Importer un JSON…',
   'presets.imported': '{n} préréglage(s) importé(s)',
   'presets.importFailed': "Échec de l'import : {detail}",
-  'presets.demo': 'Démo (données synthétiques)',
+  'presets.demo': 'Ouvrir la démo (Chamonix)',
+  'presets.fixtures': 'Données synthétiques (tests)',
   'presets.memoryOnly':
     "Les préréglages et récents ne peuvent pas être enregistrés dans ce mode de navigation (gardés jusqu'à la fermeture de l'onglet).",
   'layers.title': 'Couches (source-layer)',

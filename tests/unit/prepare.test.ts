@@ -101,6 +101,8 @@ describe('sanitizeAttribution', () => {
     expect(sanitizeAttribution('<a href="https://a">unclosed')).toBe(
       '<a href="https://a" target="_blank" rel="noopener noreferrer">unclosed</a>',
     )
+    expect(sanitizeAttribution('<a href="http://a">plain</a>')).toContain('href="http://a"')
+    expect(sanitizeAttribution('<a href="http://a">plain</a>', true)).toBe('plain')
   })
 })
 

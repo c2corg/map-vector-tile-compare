@@ -9,11 +9,12 @@ import { Map as MlMap, setWorkerUrl, type StyleSpecification } from 'maplibre-gl
 // MapLibre v6 resolves its worker next to its own module; once bundled it must be told where it is (R2)
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { App } from './app'
-import { defaultConfig } from './config/parse'
+import { DEMO_JSON, fixturesConfig, isDemoTiles, parseDemo, type Demo } from './config/demo'
 import type { CompareConfig, SideId } from './config/types'
 import { otherSide, SIDES } from './config/types'
 import { parseHash } from './config/url-state'
 import { detectLang, setLang, t } from './i18n'
+import { setExtraAttribution } from './map/attribution'
 import { fingerprint } from './map/diff'
 import {
   closeInspectorPopup,
@@ -55,12 +56,22 @@ const EMPTY_STYLE: StyleSpecification = {
   layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#eeeeea' } }],
 }
 
-/** The demo: the synthetic fixtures shipped in public/fixtures/ (Q3). */
-export function demoConfig(): CompareConfig {
-  const cfg = defaultConfig()
-  cfg.a.tiles = { kind: 'url', url: new URL('./fixtures/a.pmtiles', document.baseURI).href }
-  cfg.b.tiles = { kind: 'url', url: new URL('./fixtures/b.pmtiles', document.baseURI).href }
-  return cfg
+/**
+ * Fetches and validates `./demo/demo.json` (deployed from the `demo-data` branch, or copied by
+ * `npm run demo:fetch`). Undefined when absent (404: local dev, forks) or invalid.
+ */
+async function loadDemo(): Promise<Demo | undefined> {
+  const url = new URL(DEMO_JSON, document.baseURI).href
+  try {
+    const res = await fetch(url, { cache: 'no-cache' })
+    if (!res.ok) return undefined
+    const demo = parseDemo(await res.json(), url)
+    if (!(demo instanceof Error)) return demo
+    log('warn', t('err.config', { detail: `demo.json: ${demo.message}` }))
+  } catch {
+    // offline or not JSON: no demo
+  }
+  return undefined
 }
 
 function fatal(message: string): void {
@@ -151,6 +162,7 @@ function setupDiffMenu(app: App): void {
 
 async function main(): Promise<void> {
   const hashState = parseHash(location.hash, location.search, document.baseURI)
+  const demoPromise = loadDemo()
   const prefs = loadPrefs()
   setLang(detectLang(hashState.lang, prefs.lang, navigator.languages))
   applyStaticStrings()
@@ -171,7 +183,8 @@ async function main(): Promise<void> {
       bearing: initialView.bearing ?? 0,
       pitch: initialView.pitch ?? 0,
       hash: false,
-      attributionControl: { compact: true },
+      // replaced by setExtraAttribution (the demo adds its ODbL attribution)
+      attributionControl: false as const,
     }
     maps = { A: new MlMap({ ...common, container: 'map-a' }), B: new MlMap({ ...common, container: 'map-b' }) }
   } catch (e) {
@@ -181,6 +194,9 @@ async function main(): Promise<void> {
   // the swipe plugin computes its clip from the container size: wait for both maps (legacy)
   await Promise.all([maps.A, maps.B].map((m) => new Promise((resolve) => m.once('load', resolve))))
 
+  for (const side of SIDES) setExtraAttribution(maps[side])
+  const demo = await demoPromise
+  byId('welcome-demo').hidden = !demo
   const app = new App(maps, byId('map-wrap'))
   app.needsInitialView = initialView === WORLD_VIEW
   if (hashState.lang) app.hashLang = hashState.lang
@@ -193,9 +209,20 @@ async function main(): Promise<void> {
     if (config.view) jumpToView([app.maps.A, app.maps.B], config.view)
     byId('preset-name').textContent = presetName ? `— ${presetName}` : ''
     await app.applyConfig(config, restored.files)
+    updateAttribution()
     if (restored.missing.length || restored.needsPermission.length)
       drawer.open(restored.needsPermission[0] ?? restored.missing[0] ?? 'A')
   }
+
+  /** The demo's attribution (ODbL) on each map that shows demo tiles. */
+  function updateAttribution(): void {
+    for (const side of SIDES)
+      setExtraAttribution(app.maps[side], isDemoTiles(app.sideConfig(side), demo) ? demo?.attribution : '')
+  }
+  const openDemo = () => {
+    if (demo) void openConfig(structuredClone(demo.config), false, demo.name)
+  }
+  const openFixtures = () => void openConfig(fixturesConfig(document.baseURI), false)
 
   const drawer: Drawer = new Drawer({
     get config() {
@@ -238,7 +265,9 @@ async function main(): Promise<void> {
   const presets = setupPresetsMenu({
     current: () => ({ ...app.config, view: currentView(app.maps.A) }),
     open: (config, name) => void openConfig(config, true, name),
-    openDemo: () => void openConfig(demoConfig(), false),
+    demoAvailable: () => !!demo,
+    openDemo,
+    openFixtures,
   })
   let saveTimer: ReturnType<typeof setTimeout> | undefined
   const saveSoon = () => {
@@ -246,6 +275,7 @@ async function main(): Promise<void> {
     saveTimer = setTimeout(() => void saveLast({ ...app.config, view: currentView(app.maps.A) }).catch(() => {}), 1000)
   }
   app.hooks.onChange = () => {
+    updateAttribution()
     renderBar(app)
     drawer.refresh()
     byId('welcome').hidden = !(app.sides.A.status === 'empty' && app.sides.B.status === 'empty')
@@ -377,7 +407,7 @@ async function main(): Promise<void> {
       dlg.querySelector('p')?.replaceWith(shortcutsHelp())
     },
   })
-  byId('welcome-demo').addEventListener('click', () => void openConfig(demoConfig(), false))
+  byId('welcome-demo').addEventListener('click', openDemo)
   byId('welcome-configure').addEventListener('click', (e) => drawer.open('A', e.currentTarget as HTMLElement))
 
   for (const err of hashState.errors) log('error', t('err.config', { detail: err }))
@@ -387,7 +417,11 @@ async function main(): Promise<void> {
 
   const config = hashState.config
   const untrusted = config ? untrustedHosts(config) : []
-  if (config && (!untrusted.length || (await askTrust(untrusted)))) {
+  // ?demo opens the demo, ?demo=fixtures the synthetic fixtures (e2e tests), unless the hash has a config
+  const demoParam = new URLSearchParams(location.search).get('demo')
+  if (!config && demoParam === 'fixtures') openFixtures()
+  else if (!config && demoParam !== null && demo) openDemo()
+  else if (config && (!untrusted.length || (await askTrust(untrusted)))) {
     if (hashState.view) config.view = hashState.view
     await openConfig(config, false)
   } else if (!config && last) {

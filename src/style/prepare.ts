@@ -128,8 +128,11 @@ export function stripCustomProtocols(style: StyleSpecification): StyleWarning[] 
   ]
 }
 
-/** Keeps only text and plain `<a href="https://…">` links in a source attribution (it is HTML by spec). */
-export function sanitizeAttribution(html: string): string {
+/**
+ * Keeps only text and plain `<a href="http(s)://…">` links in an attribution (it is HTML by spec
+ * and maplibre renders it as HTML). `httpsOnly` also turns http: links into text (the demo).
+ */
+export function sanitizeAttribution(html: string, httpsOnly = false): string {
   let out = ''
   let openLinks = 0
   for (const part of html.split(/(<[^>]*>)/)) {
@@ -139,7 +142,7 @@ export function sanitizeAttribution(html: string): string {
     }
     const open = /^<a\s[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>$/i.exec(part)
     const href = open ? (open[1] ?? open[2] ?? '') : ''
-    if (open && /^https?:\/\//i.test(href)) {
+    if (open && (httpsOnly ? /^https:\/\//i : /^https?:\/\//i).test(href)) {
       out += `<a href="${href.replace(/["<>]/g, encodeURIComponent)}" target="_blank" rel="noopener noreferrer">`
       openLinks++
     } else if (/^<\/a\s*>$/i.test(part) && openLinks > 0) {

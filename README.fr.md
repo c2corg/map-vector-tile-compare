@@ -26,5 +26,11 @@ Cet outil fait évoluer la page de comparaison `tilemaker/test/compare/` de cart
 - **Diff** : *best-effort*, sur les éléments rendus dans la vue actuelle, appariés par
   `osm_id`/`id`, sinon par (nom, classe, première coordonnée arrondie à 1e-5°). Un élément
   déplacé ou modifié apparaît comme supprimé + ajouté.
+- **Démo** : « Ouvrir la démo » charge une vraie paire avant/après (vallée de Chamonix,
+  cartes/serveur#172), copiée depuis la branche orpheline `demo-data` dans `demo/` par le
+  workflow Pages (`npm run demo:fetch` en local ; après une mise à jour de `demo-data`, lancer
+  `gh workflow run pages.yml`). Données © contributeurs OpenStreetMap, licence ODbL :
+  l'attribution s'affiche sur la carte. Les données synthétiques des tests restent dans le menu
+  `▾` (`?demo=fixtures`).
 - Les anciens liens (`#z/lat/lon`, `?pmtilesBaseUrl=`, `?pmtilesAfterUrl=`, `?style=prod`) sont
   toujours compris. Interface en anglais et en français (`?lang=fr`).

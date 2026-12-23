@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "fixtures": "tsx tools/make-fixtures.ts"
+    "fixtures": "tsx tools/make-fixtures.ts",
+    "demo:fetch": "bash tools/fetch-demo.sh"
   },
   "dependencies": {
     "@mapbox/mapbox-gl-sync-move": "0.3.1",

@@ -9,3 +9,7 @@
   trusted-hosts banner (M2).
 - Recent list, presets, file handles, side-by-side and blink modes, swap, A|B inspector,
   diff options, keyboard shortcuts (M3).
+- "Open the demo" loads a real Chamonix before/after pair (ODbL, OpenStreetMap attribution shown
+  on the map) from `demo/demo.json`, deployed from the orphan branch `demo-data`; hidden when
+  absent. The synthetic fixtures stay in the `▾` menu and at `?demo=fixtures`.
+  `npm run demo:fetch` copies the demo data for local development.

@@ -1,6 +1,6 @@
 /**
  * "★ presets & recent" menu (design §5, US5): recent comparisons (automatic), named presets
- * (save / rename / delete / export / import) and the demo.
+ * (save / rename / delete / export / import), the demo and the synthetic fixtures.
  */
 import type { CompareConfig } from '../config/types'
 import { t } from '../i18n'
@@ -19,7 +19,10 @@ import { log } from './status'
 export interface PresetsHost {
   current(): CompareConfig
   open(config: CompareConfig, name?: string): void
+  /** False when demo/demo.json is not deployed: the demo entry is hidden. */
+  demoAvailable(): boolean
   openDemo(): void
+  openFixtures(): void
 }
 
 function download(name: string, text: string): void {
@@ -163,9 +166,17 @@ export function setupPresetsMenu(host: PresetsHost): { refresh: () => Promise<vo
         download('map-vector-tile-compare-presets.json', exportPresets(await loadPresets())),
       ),
       action('preset-import', t('presets.import'), () => importInput.click()),
-      action('preset-demo', t('presets.demo'), () => {
+      ...(host.demoAvailable()
+        ? [
+            action('preset-demo', t('presets.demo'), () => {
+              close()
+              host.openDemo()
+            }),
+          ]
+        : []),
+      action('preset-fixtures', t('presets.fixtures'), () => {
         close()
-        host.openDemo()
+        host.openFixtures()
       }),
     )
   }
