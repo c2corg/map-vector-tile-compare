@@ -13,3 +13,8 @@
   on the map) from `demo/demo.json`, deployed from the orphan branch `demo-data`; hidden when
   absent. The synthetic fixtures stay in the `▾` menu and at `?demo=fixtures`.
   `npm run demo:fetch` copies the demo data for local development.
+- Layers panel: showing a source-layer again restores the visibility its style gave each layer.
+  It used to force them all visible, which turned on the cartes.app hiking/bike/ski route layers
+  that the style keeps hidden.
+- Generic style: large-area layers (landcover, landuse, park, land, sites) are drawn faintly and
+  below everything else.

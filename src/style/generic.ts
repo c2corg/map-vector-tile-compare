@@ -36,6 +36,13 @@ export const isLine: ExpressionSpecification = [
 ]
 export const isPolygon: ExpressionSpecification = ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], true, false]
 
+/**
+ * Source-layers made of large areas that cover most of the map (OpenMapTiles and Shortbread
+ * names). Their fills are drawn faintly and below every other layer, so they don't hide the
+ * features being compared.
+ */
+export const AREA_LAYERS = new Set(['landcover', 'landuse', 'park', 'land', 'sites'])
+
 export function buildGenericStyle(
   vectorLayers: VectorLayer[],
   sourceSpec: VectorSourceSpecification,
@@ -46,18 +53,23 @@ export function buildGenericStyle(
   const layers: LayerSpecification[] = [
     { id: 'background', type: 'background', paint: { 'background-color': opts.background } },
   ]
+  const areaFills: LayerSpecification[] = []
   for (const vl of vectorLayers) {
     const { base, dark } = hashColor(vl.id)
     const hasName = opts.labels && !!(vl.fields && vl.fields[field])
+    const fill: LayerSpecification = {
+      id: `${vl.id}--fill`,
+      type: 'fill',
+      source: GENERIC_SOURCE_ID,
+      'source-layer': vl.id,
+      filter: isPolygon,
+      paint: AREA_LAYERS.has(vl.id)
+        ? { 'fill-color': base, 'fill-opacity': 0.06, 'fill-outline-color': 'rgba(0,0,0,0)' }
+        : { 'fill-color': base, 'fill-opacity': 0.35, 'fill-outline-color': dark },
+    }
+    if (AREA_LAYERS.has(vl.id)) areaFills.push(fill)
+    else layers.push(fill)
     layers.push(
-      {
-        id: `${vl.id}--fill`,
-        type: 'fill',
-        source: GENERIC_SOURCE_ID,
-        'source-layer': vl.id,
-        filter: isPolygon,
-        paint: { 'fill-color': base, 'fill-opacity': 0.35, 'fill-outline-color': dark },
-      },
       {
         id: `${vl.id}--line`,
         type: 'line',
@@ -111,6 +123,7 @@ export function buildGenericStyle(
       )
     }
   }
+  layers.splice(1, 0, ...areaFills)
   return {
     version: 8,
     glyphs: FALLBACK_GLYPHS,

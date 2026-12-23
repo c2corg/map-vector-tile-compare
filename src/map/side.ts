@@ -9,6 +9,7 @@ import { fetchChecked, UserError } from '../sources/errors'
 import { basename, resolveTiles, type TileSourceInfo } from '../sources/resolve-tiles'
 import { loadExampleStyle } from '../style/examples'
 import { buildGenericStyle } from '../style/generic'
+import { ORIGINAL_VISIBILITY } from './visibility'
 import { looksLikeStyle, prepareStyle, type StyleWarning } from '../style/prepare'
 import { listVectorSources, swapVectorSource, type VectorSourceInfo } from '../style/swap'
 
@@ -112,6 +113,11 @@ export function setStyleAndWait(map: MlMap, style: StyleSpecification, validate 
   delete s.zoom
   delete s.bearing
   delete s.pitch
+  // the style's own visibility, restored by the layers panel when a source-layer is shown again
+  s.layers = s.layers.map((l) => ({
+    ...l,
+    metadata: { ...(l.metadata as object | undefined), [ORIGINAL_VISIBILITY]: l.layout?.visibility ?? 'visible' },
+  })) as StyleSpecification['layers']
   const center = map.getCenter()
   const zoom = map.getZoom()
   const bearing = map.getBearing()

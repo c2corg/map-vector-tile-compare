@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildGenericStyle, hashColor } from '../../src/style/generic'
+import { AREA_LAYERS, buildGenericStyle, hashColor } from '../../src/style/generic'
 import { OPENMAPTILES_LAYERS } from '../../src/sources/vector-layers'
 
 // ---- verbatim copy of the legacy page's function (legacy/index.html, before the port) -------
@@ -90,11 +90,24 @@ describe('buildGenericStyle (port of the legacy function)', () => {
     ...OPENMAPTILES_LAYERS,
   ]
 
-  it('gives the same output as the legacy page for the same input', () => {
+  it('gives the same output as the legacy page for the same input (area layers aside)', () => {
     const url = 'http://localhost:8090/base.pmtiles'
-    expect(buildGenericStyle(input, { type: 'vector', url: `pmtiles://${url}` })).toEqual(
-      legacyBuildGenericStyle(input, url),
+    const nonArea = input.filter((l) => !AREA_LAYERS.has(l.id))
+    expect(buildGenericStyle(nonArea, { type: 'vector', url: `pmtiles://${url}` })).toEqual(
+      legacyBuildGenericStyle(nonArea, url),
     )
+  })
+
+  it('draws large-area layers (landcover...) faintly, below everything else', () => {
+    const s = buildGenericStyle(input, { type: 'vector', url: 'x' })
+    const ids = s.layers.map((l) => l.id)
+    const areaFills = ['landuse--fill', 'park--fill', 'landcover--fill']
+    for (const id of areaFills) expect(ids.indexOf(id)).toBeLessThan(ids.indexOf('poi--fill'))
+    expect(ids[0]).toBe('background')
+    const landcover = s.layers.find((l) => l.id === 'landcover--fill')
+    expect(landcover).toMatchObject({ paint: { 'fill-opacity': 0.06 } })
+    expect(s.layers.find((l) => l.id === 'water--fill')).toMatchObject({ paint: { 'fill-opacity': 0.35 } })
+    expect(s.layers).toHaveLength(legacyBuildGenericStyle(input, 'x').layers.length)
   })
 
   it('honours the options', () => {

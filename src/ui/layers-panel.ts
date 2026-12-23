@@ -7,6 +7,7 @@ import type { Map as MlMap } from 'maplibre-gl'
 import type { SideId } from '../config/types'
 import { t } from '../i18n'
 import type { SideState } from '../map/side'
+import { ORIGINAL_VISIBILITY } from '../map/visibility'
 import { byId, clear, h } from './dom'
 
 export interface LayerRow {
@@ -39,12 +40,20 @@ export function computeLayerRows(styleIds: Record<SideId, string[]>, sets: Recor
   })
 }
 
-/** Applies the hidden set to one map. */
-export function applyHiddenLayers(map: MlMap, hidden: Set<string>): void {
+/**
+ * Applies the hidden set to one map. A source-layer that is shown again gets back the visibility
+ * its style gave each layer: layers the style hides itself (e.g. the cartes.app hiking routes,
+ * switched on by that app's UI) stay hidden.
+ */
+export function applyHiddenLayers(
+  map: Pick<MlMap, 'getStyle' | 'getLayoutProperty' | 'setLayoutProperty'>,
+  hidden: Set<string>,
+): void {
   const style = map.getStyle()
   for (const l of style?.layers ?? []) {
     if (!('source-layer' in l) || !l['source-layer']) continue
-    const vis = hidden.has(l['source-layer']) ? 'none' : 'visible'
+    const original = (l.metadata as Record<string, unknown> | undefined)?.[ORIGINAL_VISIBILITY]
+    const vis = hidden.has(l['source-layer']) ? 'none' : original === 'none' ? 'none' : 'visible'
     if (map.getLayoutProperty(l.id, 'visibility') !== vis) map.setLayoutProperty(l.id, 'visibility', vis)
   }
 }
