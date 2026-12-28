@@ -49,7 +49,7 @@ jobs:
           mkdir -p dist/demo
           cp demo-data/*.pmtiles demo-data/demo.json demo-data/README.md dist/demo/
           ls -l dist/demo
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
