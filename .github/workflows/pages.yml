@@ -20,7 +20,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Node version from mise.toml
       - uses: jdx/mise-action@v2
       - uses: actions/cache@v4
@@ -39,7 +39,7 @@ jobs:
             echo "::notice::no demo-data branch: deploying without demo data"
           fi
       - if: steps.demo.outputs.present == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: demo-data
           path: demo-data
